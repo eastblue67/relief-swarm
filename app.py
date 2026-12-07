@@ -129,7 +129,8 @@ def orders():
             world = _world()
             order = store.put("orders", {"shelter_id": shelter_id,
                                          "items": items, "status": "queued"})
-            world["orders"].append(order)
+            # put() already registers the order; never append it again or
+            # the confirmation page lists it twice.
             message = _autonomous_dispatch(order, world)
             _save(world)
     world = _world()

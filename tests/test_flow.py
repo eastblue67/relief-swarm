@@ -25,6 +25,7 @@ def test_full_flow_request_to_delivered():
     })
     assert resp.status_code == 200
     assert b"swarm assigned" in resp.data
+    assert resp.data.count(b"Riverside Camp") == 2  # form option + one listing
 
     orders = store.list_all("orders")
     assert len(orders) == 1 and orders[0]["status"] == "assigned"
