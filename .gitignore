@@ -20,3 +20,12 @@ server.log
 
 # Logs
 *.log
+# Dependencies (restore with `npm install`)
+node_modules/
+
+# Build output (restore with `npm run build`)
+dist/
+
+# Logs / editor
+*.log
+.DS_Store
