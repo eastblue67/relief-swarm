@@ -5,8 +5,12 @@
 <ul class="cards">
 {% for d in depots %}
 <li><strong>{{ d.name }}</strong><br>
-<small>{% for k, v in d.stock.items() %}{{ k }}: {{ v }}{% if not loop.last %}, {% endif %}{% endfor %}<br>
-<a href="https://www.google.com/maps/search/?api=1&amp;query={{ d.lat }},{{ d.lng }}">Open in Maps</a></small></li>
+{% for k, v in d.stock.items() %}
+<div class="stockrow"><span>{{ k }}</span><strong class="{{ 'low' if v < 200 else '' }}">{{ v }}</strong></div>
+<div class="bar slim" role="img" aria-label="{{ k }} stock {{ v }}"><span style="width: {{ [v // 10, 100] | min }}%"></span></div>
+{% endfor %}
+<small><a href="https://www.google.com/maps/search/?api=1&amp;query={{ d.lat }},{{ d.lng }}">Open in Maps</a></small></li>
 {% endfor %}
 </ul>
+<p class="meta">Stock under 200 units is flagged low.</p>
 {% endblock %}

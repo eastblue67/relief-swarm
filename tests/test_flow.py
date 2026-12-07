@@ -99,6 +99,51 @@ def test_oversized_body_rejected():
     assert store.list_all("orders") == []
 
 
+def test_cancel_stops_retry_and_serving():
+    client = _client()
+    store.update("weather", "storm", {"lat": 17.460, "lng": 78.490,
+                                      "radius_km": 8.0, "severity": 0.9})
+    client.post("/orders", data={
+        "shelter_id": "sh-river", "items": "water:200, food:100"})
+    order_id = store.list_all("orders")[0]["id"]
+    assert store.get("orders", order_id)["status"] == "blocked"
+    assert client.post(f"/order/{order_id}/cancel",
+                       follow_redirects=False).status_code == 302
+    assert store.get("orders", order_id)["status"] == "cancelled"
+    client.post("/tick")
+    assert store.get("orders", order_id)["status"] == "cancelled"
+    assert store.list_all("dispatches") == []
+    assert client.post("/order/nope/cancel").status_code == 404
+
+
+def test_search_and_status_filters():
+    client = _client()
+    client.post("/orders", data={
+        "shelter_id": "sh-river", "items": "water:200, food:100"})
+    page = client.get("/orders?q=blankets").data.decode()
+    assert "Riverside Camp" not in page.replace(
+        '<option value="sh-river">Riverside Camp', "")
+    assert "Riverside Camp" in client.get("/orders?q=riverside").data.decode()
+    assert "Riverside Camp" in client.get("/orders?status=assigned").data.decode()
+    assert "No orders yet" in client.get("/orders?status=delivered").data.decode()
+    assert "Truck Beta" in client.get("/fleet?status=idle").data.decode()
+    assert "Truck Alpha" in client.get("/fleet?status=en-route").data.decode()
+    assert "Truck Alpha" not in client.get("/fleet?status=idle").data.decode()
+
+
+def test_demo_order_and_eta():
+    client = _client()
+    resp = client.post("/demo-order")
+    assert resp.status_code == 200
+    assert b"Demo request sent" in resp.data
+    dispatch = store.list_all("dispatches")[0]
+    page = client.get(f"/dispatch/{dispatch['id']}").data.decode()
+    assert "Farthest truck" in page and "km from" in page
+    home = client.get("/").data.decode()
+    assert "Live activity" in home and "Shelter needs" in home
+    assert "leaflet" in home.lower()
+
+
 def test_validation_rejects_bad_requests():
     client = _client()
     bad_items = client.post("/orders", data={

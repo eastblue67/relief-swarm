@@ -138,6 +138,14 @@ h1 em {
 @media (prefers-reduced-motion: reduce) {
   .d-en-route { animation: none; }
 }
+
+/* Interactive map + stock + misc */
+#livemap { height: 360px; border-radius: 10px; background: #0a0e14; z-index: 0; }
+.stockrow { display: flex; justify-content: space-between; font-size: .92rem; margin-top: 6px; }
+.stockrow strong.low { color: var(--red); }
+.bar.slim { height: 6px; margin: 4px 0 6px; }
+.b-cancelled { color: var(--faint); }
+.b-queued { color: var(--amber); border-color: var(--amber); }
 @media (max-width: 560px) {
   header nav { flex-wrap: wrap; gap: 10px; }
   .stats li { flex: 1 1 45%; }

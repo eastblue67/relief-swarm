@@ -2,6 +2,7 @@
 {% block title %}Fleet — Relief Swarm{% endblock %}
 {% block content %}
 <h1>Fleet</h1>
+<p><a href="{{ url_for('fleet') }}">All</a> · <a href="{{ url_for('fleet', status='idle') }}">Idle</a> · <a href="{{ url_for('fleet', status='en-route') }}">En route</a></p>
 {% if vehicles %}
 <ul class="cards">
 {% for v in vehicles %}

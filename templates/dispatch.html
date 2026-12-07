@@ -16,6 +16,7 @@
 <h2>{{ leg.depot_name }} → {{ shelter.name }}</h2>
 <p>Trucks: {% for vid in leg.vehicle_ids %}{{ vehicles.get(vid, {}).get("name", vid) }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
 <p><small>Route — {{ leg.route.distance_km }} km direct · storm overlap {{ "%.0f"|format(leg.route.risk_frac * 100) }}% · {{ leg.route.reasons | join("; ") }}</small></p>
+<p><small>Farthest truck {{ remaining.get(leg.depot_id, 0) }} km from {{ shelter.name }}</small></p>
 <p><small>Load: {% for k, v in leg['items'].items() %}{{ k }}: {{ v }}{% if not loop.last %}, {% endif %}{% endfor %}</small></p>
 {% if leg.explanation %}<p>{{ leg.explanation }}</p>{% endif %}
 </div>

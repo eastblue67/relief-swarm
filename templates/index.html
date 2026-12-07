@@ -18,13 +18,63 @@
   <li><strong>{{ queued | length }}</strong> waiting orders</li>
 </ul>
 <div class="panel mapwrap">
-{{ map_svg | safe }}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<div id="livemap" hidden></div>
+<div id="staticmap">{{ map_svg | safe }}</div>
 <p class="legend"><span class="lg lg-shelter">●</span> shelter
 <span class="lg lg-depot">■</span> depot
 <span class="lg lg-truck">●</span> truck
 <span class="lg lg-moving">●</span> moving
 <span class="lg lg-storm">●</span> storm</p>
 </div>
+<script id="mapdata" type="application/json">{{ map_data | tojson }}</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function () {
+  if (!window.L) return;  // offline: the SVG map above stays visible
+  try {
+    var data = JSON.parse(document.getElementById("mapdata").textContent);
+    var el = document.getElementById("livemap");
+    el.hidden = false;
+    document.getElementById("staticmap").hidden = true;
+    var pts = data.shelters.concat(data.depots, data.vehicles);
+    var lats = pts.map(function (p) { return p.lat; });
+    var lngs = pts.map(function (p) { return p.lng; });
+    var map = L.map("livemap").fitBounds([
+      [Math.min.apply(null, lats) - 0.03, Math.min.apply(null, lngs) - 0.03],
+      [Math.max.apply(null, lats) + 0.03, Math.max.apply(null, lngs) + 0.03]
+    ]);
+    var tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      { maxZoom: 15, attribution: "&copy; OpenStreetMap" });
+    tiles.on("tileerror", function () {
+      el.hidden = true;
+      document.getElementById("staticmap").hidden = false;
+    });
+    tiles.addTo(map);
+    data.shelters.forEach(function (s) {
+      L.circleMarker([s.lat, s.lng], { radius: 9, color: "#3ddc97" })
+        .bindPopup("<b>" + s.name + "</b><br>need level " + s.need).addTo(map);
+    });
+    data.depots.forEach(function (d) {
+      L.marker([d.lat, d.lng]).bindPopup("<b>" + d.name + "</b><br>supply depot").addTo(map);
+    });
+    data.vehicles.forEach(function (v) {
+      L.circleMarker([v.lat, v.lng], {
+        radius: 6, color: v.status === "en-route" ? "#ff7b3d" : "#ffb02e"
+      }).bindPopup("<b>" + v.name + "</b><br>" + v.status).addTo(map);
+    });
+    if (data.storm && data.storm.lat) {
+      L.circle([data.storm.lat, data.storm.lng], {
+        radius: data.storm.radius_km * 1000, color: "#ff4d6d", fillOpacity: 0.2
+      }).bindPopup("<b>Storm cell</b>").addTo(map);
+    }
+    data.routes.forEach(function (r) {
+      L.polyline([r.from, r.to], { color: "#3ddc97", dashArray: "8 6" })
+        .bindPopup("<b>" + r.code + "</b>").addTo(map);
+    });
+  } catch (e) { /* keep the static SVG map */ }
+})();
+</script>
 <p>
 <form method="post" action="{{ url_for('tick') }}" style="display:inline"><button type="submit">Advance time one tick</button></form>
 <a class="btn" href="{{ url_for('orders') }}">New relief request</a>
@@ -44,6 +94,19 @@
 </ul>
 {% else %}
 <p>No active dispatches. Create a relief request to wake the swarm.</p>
+{% endif %}
+<h2>Shelter needs</h2>
+<ul class="cards">
+{% for n in needs %}
+<li><strong>{{ n.name }}</strong> · need {{ n.need }} · {{ n.population }} people<br>
+<small>{{ n.open_units }} units awaiting relief</small></li>
+{% endfor %}
+</ul>
+<h2>Live activity</h2>
+{% if activity %}
+<ul>{% for a in activity %}<li>{{ a }}</li>{% endfor %}</ul>
+{% else %}
+<p>No swarm activity yet.</p>
 {% endif %}
 <h2>Agent trace</h2>
 {% if recent %}
