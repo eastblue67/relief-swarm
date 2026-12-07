@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Supplies — Relief Swarm{% endblock %}
+{% block content %}
+<h1>Depot supplies</h1>
+<ul class="cards">
+{% for d in depots %}
+<li><strong>{{ d.name }}</strong><br>
+<small>{% for k, v in d.stock.items() %}{{ k }}: {{ v }}{% if not loop.last %}, {% endif %}{% endfor %}<br>
+<a href="https://www.google.com/maps/search/?api=1&amp;query={{ d.lat }},{{ d.lng }}">Open in Maps</a></small></li>
+{% endfor %}
+</ul>
+{% endblock %}

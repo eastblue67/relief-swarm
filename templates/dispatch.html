@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ dispatch.code }} — Relief Swarm{% endblock %}
+{% block content %}
+<p class="pill">{{ dispatch.state }}</p>
+<h1>Dispatch {{ dispatch.code }}</h1>
+<p>To {{ shelter.name }} · {{ dispatch.total_load }} units · {{ dispatch.created_at | dt }}</p>
+{% for leg in dispatch.legs %}
+<div class="panel">
+<h2>{{ leg.depot_name }} → {{ shelter.name }}</h2>
+<p>Trucks: {% for vid in leg.vehicle_ids %}{{ vehicles.get(vid, {}).get("name", vid) }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+<p><small>Route — {{ leg.route.distance_km }} km direct · storm overlap {{ "%.0f"|format(leg.route.risk_frac * 100) }}% · {{ leg.route.reasons | join("; ") }}</small></p>
+<p><small>Load: {% for k, v in leg['items'].items() %}{{ k }}: {{ v }}{% if not loop.last %}, {% endif %}{% endfor %}</small></p>
+{% if leg.explanation %}<p>{{ leg.explanation }}</p>{% endif %}
+</div>
+{% endfor %}
+<h2>Events</h2>
+<ul>{% for e in dispatch.events %}<li>{{ e }}</li>{% endfor %}</ul>
+<p><form method="post" action="{{ url_for('tick') }}"><button type="submit">Advance time one tick</button></form></p>
+{% endblock %}

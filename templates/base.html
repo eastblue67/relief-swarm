@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Relief Swarm{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <nav aria-label="Primary">
+    <a class="brand" href="{{ url_for('index') }}">Relief Swarm</a>
+    <a href="{{ url_for('orders') }}">Orders</a>
+    <a href="{{ url_for('fleet') }}">Fleet</a>
+    <a href="{{ url_for('supplies') }}">Supplies</a>
+  </nav>
+</header>
+<main id="main">
+{% block content %}{% endblock %}
+</main>
+<footer><p>Autonomous emergency response &amp; supply chain swarm. Deterministic core, Gemini explanations.</p></footer>
+</body>
+</html>
