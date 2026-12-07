@@ -67,15 +67,20 @@ def priority_adjust(shelter_name: str, need: int, population: int,
     return value
 
 
-_brief_cache: dict[tuple, str] = {}
+BRIEF_TTL = 60.0
+
+_brief_cache: dict[tuple, tuple[str, float]] = {}
 
 
 def situation_brief(tick: int, storm_text: str, open_orders: int,
                     en_route: int, delivered: int) -> str | None:
-    """Two-sentence commander brief. Cached per tick; None keeps fallback copy."""
+    """Two-sentence commander brief. Cached 60s per situation; None keeps fallback."""
+    import time as _time
+
     key = (tick, open_orders, en_route, delivered, storm_text)
-    if key in _brief_cache:
-        return _brief_cache[key]
+    hit = _brief_cache.get(key)
+    if hit is not None and _time.monotonic() - hit[1] < BRIEF_TTL:
+        return hit[0]
     if _client is None:
         return None
     reply = _generate(
@@ -89,7 +94,7 @@ def situation_brief(tick: int, storm_text: str, open_orders: int,
         return None
     text = re.sub(r"```", "", reply).strip().split("\n")[0][:400]
     if text:
-        _brief_cache[key] = text
+        _brief_cache[key] = (text, _time.monotonic())
     return text or None
 
 

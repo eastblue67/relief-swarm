@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from agents import status as st
 from agents.routing import haversine_km
 
 STEP_FRAC = 0.5
@@ -9,7 +10,7 @@ ARRIVED_KM = 0.5
 
 
 def idle(vehicles: list[dict]) -> list[dict]:
-    return [v for v in vehicles if v.get("status") == "idle"]
+    return [v for v in vehicles if v.get("status") == st.TRUCK_IDLE]
 
 
 def can_carry(vehicle: dict, load: int) -> bool:

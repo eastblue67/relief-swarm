@@ -6,8 +6,8 @@
 {% for d in depots %}
 <li><strong>{{ d.name }}</strong><br>
 {% for k, v in d.stock.items() %}
-<div class="stockrow"><span>{{ k }}</span><strong class="{{ 'low' if v < 200 else '' }}">{{ v }}</strong></div>
-<div class="bar slim" role="img" aria-label="{{ k }} stock {{ v }}"><span style="width: {{ [v // 10, 100] | min }}%"></span></div>
+<div class="stockrow"><span>{{ k }}</span><strong class="{{ 'low' if v < 200 else '' }}">{{ v }}{% if v < 200 %} LOW{% endif %}</strong></div>
+<div class="bar slim" role="progressbar" aria-label="{{ k }} stock level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ [v // 10, 100] | min }}"><span style="width: {{ [v // 10, 100] | min }}%"></span></div>
 {% endfor %}
 <small><a href="https://www.google.com/maps/search/?api=1&amp;query={{ d.lat }},{{ d.lng }}">Open in Maps</a></small></li>
 {% endfor %}

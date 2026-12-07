@@ -7,6 +7,10 @@ works for the demo and the tests.
 
 from __future__ import annotations
 
+import logging as _logging
+
+_log = _logging.getLogger("relief-swarm.store")
+
 import os
 import threading
 import time
@@ -56,7 +60,7 @@ def put(col: str, record: dict) -> dict:
         try:
             _db.collection(col).document(record["id"]).set(record)
         except Exception:
-            pass
+            _log.warning("Firestore unavailable, using memory", exc_info=True)
     with _lock:
         _mem[col][record["id"]] = record
     return record
@@ -71,7 +75,7 @@ def get(col: str, record_id: str) -> dict | None:
                     _mem[col][record_id] = doc.to_dict()
                 return doc.to_dict()
         except Exception:
-            pass
+            _log.warning("Firestore unavailable, using memory", exc_info=True)
     with _lock:
         return _mem[col].get(record_id)
 
@@ -85,7 +89,7 @@ def list_all(col: str) -> list[dict]:
                     _mem[col][d["id"]] = d
             return sorted(docs, key=lambda d: d.get("created_at", 0), reverse=True)
         except Exception:
-            pass
+            _log.warning("Firestore unavailable, using memory", exc_info=True)
     with _lock:
         return sorted(
             _mem[col].values(), key=lambda d: d.get("created_at", 0), reverse=True
@@ -102,7 +106,7 @@ def update(col: str, record_id: str, patch: dict) -> dict | None:
         try:
             _db.collection(col).document(record_id).update(patch)
         except Exception:
-            pass
+            _log.warning("Firestore unavailable, using memory", exc_info=True)
     return record
 
 
@@ -114,7 +118,7 @@ def delete(col: str, record_id: str) -> None:
         try:
             _db.collection(col).document(record_id).delete()
         except Exception:
-            pass
+            _log.warning("Firestore unavailable, using memory", exc_info=True)
 
 
 def reset() -> None:

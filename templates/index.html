@@ -17,68 +17,31 @@
   <li><strong>{{ active | length }}</strong> active dispatches</li>
   <li><strong>{{ queued | length }}</strong> waiting orders</li>
 </ul>
-<div class="panel mapwrap">
+<figure class="panel mapwrap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<div id="livemap" role="application" aria-label="Interactive relief map. The static map above it carries the same information." hidden></div>
+<div id="livemap" role="application" aria-label="Interactive relief map. The static map below it carries the same information." hidden></div>
 <div id="staticmap">{{ map_svg | safe }}</div>
+<figcaption>Live positions of shelters, depots, trucks, and the storm cell. Same data follows as text.</figcaption>
+</figure>
+<details class="panel">
+<summary>Map data as text</summary>
+<ul>
+{% for s in shelters %}<li>{{ s.name }} shelter at {{ "%.3f"|format(s.lat) }}, {{ "%.3f"|format(s.lng) }}</li>{% endfor %}
+{% for d in depots %}<li>{{ d.name }} depot at {{ "%.3f"|format(d.lat) }}, {{ "%.3f"|format(d.lng) }}</li>{% endfor %}
+</ul>
+</details>
 <p class="legend"><span class="lg lg-shelter">●</span> shelter
 <span class="lg lg-depot">■</span> depot
 <span class="lg lg-truck">●</span> truck
 <span class="lg lg-moving">●</span> moving
 <span class="lg lg-storm">●</span> storm</p>
-</div>
 <script id="mapdata" type="application/json">{{ map_data | tojson }}</script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
-(function () {
-  if (!window.L) return;  // offline: the SVG map above stays visible
-  try {
-    var data = JSON.parse(document.getElementById("mapdata").textContent);
-    var el = document.getElementById("livemap");
-    el.hidden = false;
-    document.getElementById("staticmap").hidden = true;
-    var pts = data.shelters.concat(data.depots, data.vehicles);
-    var lats = pts.map(function (p) { return p.lat; });
-    var lngs = pts.map(function (p) { return p.lng; });
-    var map = L.map("livemap").fitBounds([
-      [Math.min.apply(null, lats) - 0.03, Math.min.apply(null, lngs) - 0.03],
-      [Math.max.apply(null, lats) + 0.03, Math.max.apply(null, lngs) + 0.03]
-    ]);
-    var tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-      { maxZoom: 15, attribution: "&copy; OpenStreetMap" });
-    tiles.on("tileerror", function () {
-      el.hidden = true;
-      document.getElementById("staticmap").hidden = false;
-    });
-    tiles.addTo(map);
-    data.shelters.forEach(function (s) {
-      L.circleMarker([s.lat, s.lng], { radius: 9, color: "#3ddc97" })
-        .bindPopup("<b>" + s.name + "</b><br>need level " + s.need).addTo(map);
-    });
-    data.depots.forEach(function (d) {
-      L.marker([d.lat, d.lng]).bindPopup("<b>" + d.name + "</b><br>supply depot").addTo(map);
-    });
-    data.vehicles.forEach(function (v) {
-      L.circleMarker([v.lat, v.lng], {
-        radius: 6, color: v.status === "en-route" ? "#ff7b3d" : "#ffb02e"
-      }).bindPopup("<b>" + v.name + "</b><br>" + v.status).addTo(map);
-    });
-    if (data.storm && data.storm.lat) {
-      L.circle([data.storm.lat, data.storm.lng], {
-        radius: data.storm.radius_km * 1000, color: "#ff4d6d", fillOpacity: 0.2
-      }).bindPopup("<b>Storm cell</b>").addTo(map);
-    }
-    data.routes.forEach(function (r) {
-      L.polyline([r.from, r.to], { color: "#3ddc97", dashArray: "8 6" })
-        .bindPopup("<b>" + r.code + "</b>").addTo(map);
-    });
-  } catch (e) { /* keep the static SVG map */ }
-})();
-</script>
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
 <p>
 <form method="post" action="{{ url_for('tick') }}" style="display:inline"><button type="submit">Advance time one tick</button></form>
 <a class="btn" href="{{ url_for('orders') }}">New relief request</a>
-<form method="post" action="{{ url_for('reset') }}" style="display:inline" onsubmit="return confirm('Reset the demo world?');"><button type="submit" class="ghost">Reset demo</button></form>
+<form method="post" action="{{ url_for('reset') }}" style="display:inline" data-confirm="Reset the demo world?"><button type="submit" class="ghost">Reset demo</button></form>
 </p>
 <h2>Active dispatches</h2>
 {% if active %}
@@ -87,7 +50,7 @@
 <li><strong class="score">{{ d.code }}</strong>
 <span class="badge b-{{ d.state }}">{{ d.state }}</span><br>
 {{ shelter_names.get(d.shelter_id, "?") }} · {{ d.total_load }} units
-<div class="bar" role="img" aria-label="{{ d.state }}: {{ progress.get(d.state, 10) }} percent complete"><span style="width: {{ progress.get(d.state, 10) }}%"></span></div>
+<div class="bar" role="progressbar" aria-label="Dispatch {{ d.code }} progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ progress.get(d.state, 10) }}"><span style="width: {{ progress.get(d.state, 10) }}%"></span></div>
 <small>{% for leg in d.legs %}{{ leg.depot_name }} → {{ leg.vehicle_ids | join(", ") }} ({{ leg.route.distance_km }} km, storm {{ "%.0f"|format(leg.route.risk_frac * 100) }}%){% if not loop.last %}; {% endif %}{% endfor %}</small>
 <br><a href="{{ url_for('dispatch_detail', dispatch_id=d.id) }}">Open dispatch →</a></li>
 {% endfor %}
@@ -104,7 +67,7 @@
 <ul class="cards">
 {% for n in needs %}
 <li><strong>{{ n.name }}</strong> · need {{ n.need }} · {{ n.population }} people<br>
-<small>{{ n.open_units }} units awaiting relief</small></li>
+<small>{{ n.open_units }} units awaiting relief · route: {{ n.safety }}</small></li>
 {% endfor %}
 </ul>
 <h2>Live activity</h2>

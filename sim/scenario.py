@@ -6,6 +6,8 @@ when shelters already exist, the world is left alone.
 
 from __future__ import annotations
 
+from agents import status as st
+
 
 def seed(store) -> bool:
     """Populate the world if empty. Returns True when it seeded."""
@@ -18,6 +20,10 @@ def seed(store) -> bool:
          "need": 2, "population": 400},
         {"id": "sh-market", "name": "Market Hall", "lat": 17.380, "lng": 78.440,
          "need": 1, "population": 150},
+        # Ridge sits under the seeded storm cell: its routes start REFUSED,
+        # then clear as the storm drifts. The demo shows refusal, then rescue.
+        {"id": "sh-ridge", "name": "Ridge Outpost", "lat": 17.490, "lng": 78.560,
+         "need": 2, "population": 300},
     ]:
         store.put("shelters", s)
     for d in [
@@ -29,15 +35,15 @@ def seed(store) -> bool:
         store.put("depots", d)
     for v in [
         {"id": "v-1", "name": "Truck Alpha", "lat": 17.500, "lng": 78.500,
-         "capacity": 300, "status": "idle"},
+         "capacity": 300, "status": st.TRUCK_IDLE},
         {"id": "v-2", "name": "Truck Beta", "lat": 17.500, "lng": 78.500,
-         "capacity": 300, "status": "idle"},
+         "capacity": 300, "status": st.TRUCK_IDLE},
         {"id": "v-3", "name": "Truck Gamma", "lat": 17.350, "lng": 78.420,
-         "capacity": 200, "status": "idle"},
+         "capacity": 200, "status": st.TRUCK_IDLE},
         {"id": "v-4", "name": "Truck Delta", "lat": 17.350, "lng": 78.420,
-         "capacity": 200, "status": "idle"},
+         "capacity": 200, "status": st.TRUCK_IDLE},
         {"id": "v-5", "name": "Van Echo", "lat": 17.500, "lng": 78.500,
-         "capacity": 100, "status": "idle"},
+         "capacity": 100, "status": st.TRUCK_IDLE},
     ]:
         store.put("vehicles", v)
     store.put("weather", {"id": "storm", "lat": 17.490, "lng": 78.560,

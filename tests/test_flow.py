@@ -4,6 +4,7 @@ from services import store
 
 def _client():
     store.reset()
+    appmod._rate_hits.clear()
     client = appmod.app.test_client()
     assert client.get("/").status_code == 200  # seeds the world
     return client
@@ -58,7 +59,7 @@ def test_blocked_order_renders_with_reason():
     store.update("weather", "storm", {"lat": 17.460, "lng": 78.490,
                                       "radius_km": 8.0, "severity": 0.9})
     resp = client.post("/orders", data={
-        "shelter_id": "sh-river", "items": "water:200, food:100"})
+        "shelter_id": "sh-river", "items": "medicine:50"})
     assert resp.status_code == 200
     assert b"still blocked" in resp.data
     assert b"no safe route" in resp.data
@@ -71,7 +72,7 @@ def test_tick_retries_blocked_order_on_its_own():
     store.update("weather", "storm", {"lat": 17.460, "lng": 78.490,
                                       "radius_km": 8.0, "severity": 0.9})
     client.post("/orders", data={
-        "shelter_id": "sh-river", "items": "water:200, food:100"})
+        "shelter_id": "sh-river", "items": "medicine:50"})
     assert store.list_all("orders")[0]["status"] == "blocked"
     store.update("weather", "storm", {"lat": 19.000, "lng": 80.000,
                                       "radius_km": 1.0, "severity": 0.2})
@@ -97,7 +98,7 @@ def test_reset_wipes_and_reseeds():
     assert store.list_all("orders")
     assert client.post("/reset", follow_redirects=False).status_code == 302
     assert store.list_all("orders") == []
-    assert len(store.list_all("shelters")) == 3
+    assert len(store.list_all("shelters")) == 4
 
 
 def test_oversized_body_rejected():
@@ -113,7 +114,7 @@ def test_cancel_stops_retry_and_serving():
     store.update("weather", "storm", {"lat": 17.460, "lng": 78.490,
                                       "radius_km": 8.0, "severity": 0.9})
     client.post("/orders", data={
-        "shelter_id": "sh-river", "items": "water:200, food:100"})
+        "shelter_id": "sh-river", "items": "medicine:50"})
     order_id = store.list_all("orders")[0]["id"]
     assert store.get("orders", order_id)["status"] == "blocked"
     assert client.post(f"/order/{order_id}/cancel",
@@ -164,6 +165,100 @@ def test_ai_brief_falls_back_without_key_and_directions_link():
     dispatch = store.list_all("dispatches")[0]
     page = client.get(f"/dispatch/{dispatch['id']}").data.decode()
     assert "maps/dir/?api=1" in page
+
+
+def test_rate_limit_blocks_abuse_then_resets():
+    client = _client()
+    codes = [client.post("/orders", data={
+        "shelter_id": "sh-river", "items": "water:1"}).status_code
+        for _ in range(31)]
+    assert codes[-1] == 429
+    appmod._rate_hits.clear()
+    assert client.post("/orders", data={
+        "shelter_id": "sh-river", "items": "water:1"}).status_code == 200
+
+
+def test_malformed_ids_are_404():
+    client = _client()
+    assert client.get("/dispatch/..%2F..").status_code == 404
+    assert client.get("/dispatch/!!!").status_code == 404
+    assert client.post("/order/xyz").status_code == 404
+
+
+def test_search_injection_is_inert():
+    client = _client()
+    page = client.get("/orders?q=%22%3E%3Csvg+onload%3Dx%3E").data.decode()
+    assert "<svg onload" not in page
+    assert client.get("/orders?q=$where").status_code == 200
+    weird = client.post("/orders", data={
+        "shelter_id": '{"$gt": ""}', "items": "water:10"})
+    assert weird.status_code == 200
+    assert store.list_all("orders") == []
+
+
+def test_double_post_creates_two_orders_by_design():
+    client = _client()
+    for _ in range(2):
+        client.post("/orders", data={
+            "shelter_id": "sh-market", "items": "blankets:10"})
+    assert len(store.list_all("orders")) == 2
+
+
+def test_reset_twice_stays_clean():
+    client = _client()
+    client.post("/reset")
+    client.post("/reset", follow_redirects=False)
+    assert store.list_all("orders") == []
+    assert len(store.list_all("shelters")) == 4
+
+
+def test_ridge_refused_then_rescued_by_drift():
+    client = _client()
+    resp = client.post("/orders", data={
+        "shelter_id": "sh-ridge", "items": "medicine:100"})
+    assert b"still blocked" in resp.data
+    assert "REFUSED" in client.get("/").data.decode()
+    for _ in range(14):
+        client.post("/tick")
+    assert store.list_all("orders")[0]["status"] in ("assigned", "en-route",
+                                                     "delivered")
+
+
+def test_pickup_code_shape_and_low_flag():
+    import re as _re
+    client = _client()
+    client.post("/orders", data={
+        "shelter_id": "sh-river", "items": "water:200, food:100"})
+    code = store.list_all("dispatches")[0]["code"]
+    assert _re.fullmatch(r"RW-[A-Z0-9]{5}", code)
+    store.put("depots", {"id": "dp-test", "name": "Test Depot",
+                         "lat": 0.0, "lng": 0.0, "stock": {"water": 50}})
+    page = client.get("/supplies").data.decode()
+    assert "LOW" in page
+
+
+def test_labels_progressbars_maptext_present():
+    import re as _re
+    client = _client()
+    client.post("/orders", data={
+        "shelter_id": "sh-river", "items": "water:200, food:100"})
+    for path in ["/", "/orders"]:
+        html = client.get(path).data.decode()
+        for i in _re.findall(r'<(?:input|select|textarea)[^>]*id="([^"]+)"', html):
+            assert f'for="{i}"' in html, f"unlabelled #{i} on {path}"
+    home = client.get("/").data.decode()
+    assert 'role="progressbar"' in home
+    assert "Map data as text" in home and "<figcaption>" in home
+    assert 'aria-current="page"' in client.get("/orders").data.decode()
+
+
+def test_health_is_fast_and_keyless():
+    import time as _t
+    client = _client()
+    start = _t.perf_counter()
+    health = client.get("/health").get_json()
+    assert (_t.perf_counter() - start) < 2.0
+    assert health["ok"] is True and set(health) == {"ok", "ai", "firestore"}
 
 
 def test_validation_rejects_bad_requests():
