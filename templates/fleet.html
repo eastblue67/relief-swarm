@@ -5,7 +5,8 @@
 {% if vehicles %}
 <ul class="cards">
 {% for v in vehicles %}
-<li><strong>{{ v.name }}</strong> · {{ v.status }}<br>
+<li><span class="dot d-{{ v.status }}"></span><strong>{{ v.name }}</strong>
+<span class="badge b-{{ v.status }}">{{ v.status }}</span><br>
 <small>Capacity {{ v.capacity }} units · at ({{ "%.3f"|format(v.lat) }}, {{ "%.3f"|format(v.lng) }})
 {% if v.dispatch_id %} · on {{ dispatches.get(v.dispatch_id, {}).get("code", v.dispatch_id) }}{% endif %}<br>
 <a href="https://www.google.com/maps/search/?api=1&amp;query={{ v.lat }},{{ v.lng }}">Open in Maps</a></small></li>

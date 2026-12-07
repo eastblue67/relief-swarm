@@ -71,6 +71,16 @@ def test_tick_retries_blocked_order_on_its_own():
     assert store.list_all("dispatches")[0]["state"] in ("assigned", "en-route")
 
 
+def test_map_draws_routes_and_storm_pill():
+    client = _client()
+    client.post("/orders", data={
+        "shelter_id": "sh-river", "items": "water:200, food:100"})
+    home = client.get("/").data.decode()
+    assert 'class="m-route"' in home
+    assert "storm-severe" in home
+    assert "m-shelter" in home and "m-truck" in home
+
+
 def test_reset_wipes_and_reseeds():
     client = _client()
     client.post("/orders", data={

@@ -110,6 +110,9 @@ def index():
     world = _world()
     shelters = {s["id"]: s for s in world["shelters"]}
     active = [d for d in world["dispatches"] if d.get("state") != "delivered"]
+    severity = (world.get("storm") or {}).get("severity", 0)
+    storm_level = "severe" if severity >= 0.7 else "moderate" if severity >= 0.4 else "mild"
+    progress = {"assigned": 25, "en-route": 65, "delivered": 100}
     recent = sorted(world["dispatches"],
                     key=lambda d: d.get("created_at", 0), reverse=True)[:5]
     queued = [o for o in world["orders"] if o.get("status") in ("queued", "blocked")]
@@ -125,6 +128,8 @@ def index():
         shelter_names={s["id"]: s["name"] for s in world["shelters"]},
         notes=_last_notes,
         map_svg=render_map(world),
+        storm_level=storm_level,
+        progress=progress,
         ai_on=ai_available(),
         db="Firestore" if using_firestore() else "in-memory (set GOOGLE_CLOUD_PROJECT for Firestore)",
     )
@@ -252,6 +257,24 @@ def render_map(world: dict, width: int = 640, height: int = 360) -> str:
 
     parts = [f'<svg viewBox="0 0 {width} {height}" role="img" '
              'aria-label="Live map of shelters, depots, vehicles and storm">']
+    shelters_by_id = {s["id"]: s for s in world.get("shelters", [])}
+    depots_by_id = {d["id"]: d for d in world.get("depots", [])}
+    for dispatch in world.get("dispatches", []):
+        if dispatch.get("state") == "delivered":
+            continue
+        shelter = shelters_by_id.get(dispatch.get("shelter_id"))
+        if not shelter:
+            continue
+        sx, sy = xy(shelter["lat"], shelter["lng"])
+        for leg in dispatch.get("legs", []):
+            depot = depots_by_id.get(leg.get("depot_id"))
+            if not depot:
+                continue
+            dx, dy = xy(depot["lat"], depot["lng"])
+            parts.append(
+                f'<line x1="{dx}" y1="{dy}" x2="{sx}" y2="{sy}" '
+                f'class="m-route"><title>Route {dispatch.get("code", "")}</title></line>'
+            )
     if storm:
         cx, cy = xy(storm["lat"], storm["lng"])
         r = storm["radius_km"] / 111.0 / ((max(lngs) + pad_lng) - (min(lngs) - pad_lng)) * width

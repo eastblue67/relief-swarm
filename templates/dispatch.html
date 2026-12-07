@@ -1,9 +1,11 @@
 {% extends "base.html" %}
 {% block title %}{{ dispatch.code }} — Relief Swarm{% endblock %}
 {% block content %}
+<div class="hero">
 <p><span class="badge b-{{ dispatch.state }}">{{ dispatch.state }}</span></p>
-<h1>Dispatch {{ dispatch.code }}</h1>
-<p>To {{ shelter.name }} · {{ dispatch.total_load }} units · {{ dispatch.created_at | dt }}</p>
+<h1>Dispatch <em>{{ dispatch.code }}</em></h1>
+<p class="lede">To {{ shelter.name }} · {{ dispatch.total_load }} units · opened {{ dispatch.created_at | dt }}</p>
+</div>
 <ol class="steps" aria-label="Delivery progress">
 {% for s in ["assigned", "en-route", "delivered"] %}
 <li class="{{ 'done' if (['assigned', 'en-route', 'delivered'].index(s) <= ['assigned', 'en-route', 'delivered'].index(dispatch.state)) else 'todo' }}">{{ s }}</li>

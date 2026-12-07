@@ -111,6 +111,33 @@ footer { text-align: center; color: var(--faint); padding: 28px; border-top: 1px
 .steps li { flex: 1; text-align: center; font-size: .8rem; padding: 6px 4px; border-radius: 8px; border: 1px solid var(--line); color: var(--faint); }
 .steps li.done { color: #06130d; font-weight: 800; background: var(--grad); border-color: transparent; }
 button.ghost { background: transparent; color: var(--muted) !important; border: 1px solid var(--line); }
+
+/* Headline + storm pills */
+h1 em {
+  font-style: italic;
+  background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.storm-severe { background: linear-gradient(90deg, #ff4d6d, #ff7b3d); color: #20060b !important; }
+.storm-moderate { background: var(--amber); }
+.storm-mild { background: var(--teal); }
+
+/* Map routes */
+.m-route { stroke: var(--teal); stroke-width: 2; stroke-dasharray: 7 5; opacity: .85; fill: none; }
+
+/* Progress bars */
+.bar { height: 8px; border-radius: 999px; background: #0a0e14; border: 1px solid var(--line); margin: 10px 0 8px; overflow: hidden; }
+.bar span { display: block; height: 100%; background: var(--grad); border-radius: 999px; }
+
+/* Fleet dots + idle badge */
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; background: var(--faint); }
+.d-idle { background: var(--teal); }
+.d-en-route { background: #4da3ff; animation: pulse 1.6s ease-in-out infinite; }
+.d-offline { background: var(--red); }
+.b-idle { color: var(--teal); border-color: var(--teal); }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) {
+  .d-en-route { animation: none; }
+}
 @media (max-width: 560px) {
   header nav { flex-wrap: wrap; gap: 10px; }
   .stats li { flex: 1 1 45%; }

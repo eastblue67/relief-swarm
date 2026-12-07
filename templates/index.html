@@ -2,8 +2,9 @@
 {% block title %}Command board — Relief Swarm{% endblock %}
 {% block content %}
 <div class="hero">
-<p class="pill">Live simulation &middot; storm tick {{ storm.tick if storm else 0 }}</p>
-<h1>Relief command board</h1>
+<p><span class="pill">Live simulation &middot; tick {{ storm.tick if storm else 0 }}</span>
+<span class="pill storm-{{ storm_level }}">{{ storm_level }} storm</span></p>
+<h1>Relief command <em>board</em></h1>
 <p class="lede">{{ storm_text }}. The swarm watches the sky, the trucks, and the depots — then moves supplies on its own.</p>
 </div>
 <p class="meta">AI: {{ "on (Gemini)" if ai_on else "fallback (deterministic)" }} · Store: {{ db }}</p>
@@ -33,10 +34,12 @@
 {% if active %}
 <ul class="cards">
 {% for d in active %}
-<li><strong class="score">{{ d.code }}</strong><br>
-{{ shelter_names.get(d.shelter_id, "?") }} · {{ d.total_load }} units · {{ d.state }}
-<br><small>{% for leg in d.legs %}{{ leg.depot_name }} → {{ leg.vehicle_ids | join(", ") }} ({{ leg.route.distance_km }} km, storm {{ "%.0f"|format(leg.route.risk_frac * 100) }}%){% if not loop.last %}; {% endif %}{% endfor %}</small>
-<br><a href="{{ url_for('dispatch_detail', dispatch_id=d.id) }}">Open dispatch</a></li>
+<li><strong class="score">{{ d.code }}</strong>
+<span class="badge b-{{ d.state }}">{{ d.state }}</span><br>
+{{ shelter_names.get(d.shelter_id, "?") }} · {{ d.total_load }} units
+<div class="bar" role="img" aria-label="{{ d.state }}: {{ progress.get(d.state, 10) }} percent complete"><span style="width: {{ progress.get(d.state, 10) }}%"></span></div>
+<small>{% for leg in d.legs %}{{ leg.depot_name }} → {{ leg.vehicle_ids | join(", ") }} ({{ leg.route.distance_km }} km, storm {{ "%.0f"|format(leg.route.risk_frac * 100) }}%){% if not loop.last %}; {% endif %}{% endfor %}</small>
+<br><a href="{{ url_for('dispatch_detail', dispatch_id=d.id) }}">Open dispatch →</a></li>
 {% endfor %}
 </ul>
 {% else %}
