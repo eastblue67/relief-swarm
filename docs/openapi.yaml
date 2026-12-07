@@ -1,71 +1,49 @@
 openapi: 3.0.3
 info:
-  title: Relief Swarm
+  title: MediPath Dispatch API
   version: 1.0.0
-  description: Autonomous emergency response and supply coordination.
+  description: Flood-safe medical dispatch. Auth on every call; validated, sanitized, rate-limited.
+servers:
+  - url: /
 paths:
-  /health:
-    get:
-      summary: Liveness flags, no store or AI calls.
+  /api/dispatch:
+    post:
+      summary: Request a dispatch decision
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [requestId, destination, severity]
+              properties:
+                requestId:
+                  type: string
+                  minLength: 1
+                destination:
+                  type: string
+                  minLength: 1
+                severity:
+                  type: string
+                  enum: [CRITICAL, URGENT, NORMAL]
       responses:
         "200":
-          description: "{ok, ai, firestore}"
-  /:
-    get:
-      summary: Command board with map, needs, activity, trace.
-      responses:
-        "200": {description: HTML dashboard}
-  /orders:
-    get:
-      summary: Order queue with search (q) and status filter.
-      responses:
-        "200": {description: HTML orders page}
-    post:
-      summary: Create a relief order; the swarm dispatches immediately.
-      responses:
-        "200": {description: Confirmation page}
-        "429": {description: Rate limited}
-        "413": {description: Body too large}
-  /order/{id}/cancel:
-    post:
-      summary: Cancel a queued or blocked order.
-      responses:
-        "302": {description: Redirect to orders}
-        "404": {description: Bad id or unknown order}
-  /demo-order:
-    post:
-      summary: One-click canonical demo request.
-      responses:
-        "200": {description: Confirmation page}
-  /scenario/{name}:
-    post:
-      summary: One-click staged crises (ridge-rescue, storm-surge).
-      responses:
-        "302": {description: Redirect to orders}
-        "404": {description: Unknown scenario}
-  /fleet:
-    get:
-      summary: Trucks with optional status filter.
-      responses:
-        "200": {description: HTML fleet page}
-  /supplies:
-    get:
-      summary: Depot stock with low-stock flags.
-      responses:
-        "200": {description: HTML supplies page}
-  /dispatch/{id}:
-    get:
-      summary: Dispatch detail with reasons, ETA, events, pickup code.
-      responses:
-        "200": {description: HTML dispatch page}
-        "404": {description: Bad id or unknown dispatch}
-  /tick:
-    post:
-      summary: Advance the world one step; retries stuck orders.
-      responses:
-        "302": {description: Redirect to dashboard}
-  /reset:
-    post:
-      summary: Wipe everything including Firestore, reseed.
-      responses:
-        "302": {description: Redirect to dashboard}
+          description: Accepted. Strings in the reply are HTML-escaped.
+        "400":
+          description: INVALID_JSON, MISSING_FIELD, INVALID_SEVERITY, or REJECTED_INPUT.
+        "401":
+          description: Missing or empty bearer credentials.
+        "403":
+          description: Authenticated role is not DISPATCHER, or Origin is outside the allow-list.
+        "413":
+          description: Body larger than 4096 bytes.
+        "429":
+          description: More than 5 dispatch calls per minute for the role.
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Role value. Only DISPATCHER may dispatch.

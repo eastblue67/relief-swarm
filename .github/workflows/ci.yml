@@ -12,10 +12,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-node@v4
         with:
-          python-version: "3.12"
-      - run: pip install -r requirements.txt
-      - run: python -m compileall -q app.py agents services sim tests
-      - run: python -m pytest -q
-      - run: bash scripts/checks.sh
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test
+      - run: npm run build
+      - name: secret scan
+        run: >
+          ! grep -rniE "AIza|BEGIN [A-Z ]*PRIVATE|sk-ant-|ghp_|AQ\.Ab"
+          --include="*.ts" --include="*.tsx" --include="*.css"
+          --include="*.html" --include="*.sql" --include="*.md"
+          --include="*.yml" --include="*.yaml" --include="*.json"
+          src tests index.html schema.sql README.md package.json
+      - name: tracked size
+        run: |
+          BYTES=$(git archive --format=tar HEAD | wc -c)
+          echo "tracked bytes: $BYTES (limit 10485760)"
+          test "$BYTES" -lt 10485760
