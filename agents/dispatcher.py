@@ -10,6 +10,8 @@ from __future__ import annotations
 import secrets as _secrets
 import time
 
+from services.gemini import ai_available as _ai_on
+
 from agents import fleet as fleet_agent
 from agents import inventory as inventory_agent
 from agents import routing as routing_agent
@@ -70,6 +72,7 @@ def assign(order: dict, world: dict) -> dict:
         legs: list[dict] = []
         reserved: list[dict] = []
         total_load = 0
+        ai_ms = 0.0
         refused_from: str | None = None
         short_trucks: int | None = None
         for depot_id, items in plan.items():
@@ -89,6 +92,9 @@ def assign(order: dict, world: dict) -> dict:
                 v["status"] = st.TRUCK_EN_ROUTE  # reserve: later legs pick others
             reserved.extend(carriers)
             total_load += load
+            started = time.perf_counter()
+            explanation = explain_route(route, storm) or "; ".join(route["reasons"])
+            ai_ms += (time.perf_counter() - started) * 1000
             legs.append({
                 "depot_id": depot_id,
                 "depot_name": depot.get("name"),
@@ -96,8 +102,7 @@ def assign(order: dict, world: dict) -> dict:
                 "load": load,
                 "vehicle_ids": [v["id"] for v in carriers],
                 "route": route,
-                "explanation": explain_route(route, storm)
-                               or "; ".join(route["reasons"]),
+                "explanation": explanation,
             })
         else:
             break  # every leg routed and trucked: dispatch below
@@ -116,6 +121,8 @@ def assign(order: dict, world: dict) -> dict:
         "legs": legs,
         "total_load": total_load,
         "state": st.DISPATCH_ASSIGNED,
+        "ai_mode": "gemini" if _ai_on() else "fallback",
+        "ai_ms": round(ai_ms, 1),
         "code": code,
         "events": [f"dispatch {code} created: {len(legs)} leg(s), {total_load} units"],
         "created_at": time.time(),

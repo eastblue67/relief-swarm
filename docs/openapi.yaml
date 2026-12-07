@@ -1,0 +1,71 @@
+openapi: 3.0.3
+info:
+  title: Relief Swarm
+  version: 1.0.0
+  description: Autonomous emergency response and supply coordination.
+paths:
+  /health:
+    get:
+      summary: Liveness flags, no store or AI calls.
+      responses:
+        "200":
+          description: "{ok, ai, firestore}"
+  /:
+    get:
+      summary: Command board with map, needs, activity, trace.
+      responses:
+        "200": {description: HTML dashboard}
+  /orders:
+    get:
+      summary: Order queue with search (q) and status filter.
+      responses:
+        "200": {description: HTML orders page}
+    post:
+      summary: Create a relief order; the swarm dispatches immediately.
+      responses:
+        "200": {description: Confirmation page}
+        "429": {description: Rate limited}
+        "413": {description: Body too large}
+  /order/{id}/cancel:
+    post:
+      summary: Cancel a queued or blocked order.
+      responses:
+        "302": {description: Redirect to orders}
+        "404": {description: Bad id or unknown order}
+  /demo-order:
+    post:
+      summary: One-click canonical demo request.
+      responses:
+        "200": {description: Confirmation page}
+  /scenario/{name}:
+    post:
+      summary: One-click staged crises (ridge-rescue, storm-surge).
+      responses:
+        "302": {description: Redirect to orders}
+        "404": {description: Unknown scenario}
+  /fleet:
+    get:
+      summary: Trucks with optional status filter.
+      responses:
+        "200": {description: HTML fleet page}
+  /supplies:
+    get:
+      summary: Depot stock with low-stock flags.
+      responses:
+        "200": {description: HTML supplies page}
+  /dispatch/{id}:
+    get:
+      summary: Dispatch detail with reasons, ETA, events, pickup code.
+      responses:
+        "200": {description: HTML dispatch page}
+        "404": {description: Bad id or unknown dispatch}
+  /tick:
+    post:
+      summary: Advance the world one step; retries stuck orders.
+      responses:
+        "302": {description: Redirect to dashboard}
+  /reset:
+    post:
+      summary: Wipe everything including Firestore, reseed.
+      responses:
+        "302": {description: Redirect to dashboard}

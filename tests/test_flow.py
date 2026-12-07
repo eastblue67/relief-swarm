@@ -252,6 +252,39 @@ def test_labels_progressbars_maptext_present():
     assert 'aria-current="page"' in client.get("/orders").data.decode()
 
 
+def test_foreign_origin_posts_are_rejected():
+    client = _client()
+    bad = {"Origin": "https://evil.test"}
+    assert client.post("/orders", data={
+        "shelter_id": "sh-river", "items": "water:10"},
+        headers=bad).status_code == 403
+    assert client.post("/tick", headers=bad).status_code == 403
+    assert client.post("/orders", data={
+        "shelter_id": "sh-river", "items": "water:10"}).status_code == 200
+
+
+def test_scenarios_behave():
+    client = _client()
+    ridge = client.post("/scenario/ridge-rescue")
+    assert ridge.status_code == 200
+    assert b"Scenario ridge-rescue" in ridge.data
+    assert store.list_all("orders")[0]["status"] == "blocked"
+    surge = client.post("/scenario/storm-surge")
+    assert surge.status_code == 200
+    assert b"Scenario storm-surge" in surge.data
+    assert client.post("/scenario/nope").status_code == 404
+
+
+def test_dispatch_shows_ai_mode():
+    client = _client()
+    client.post("/orders", data={
+        "shelter_id": "sh-river", "items": "water:200, food:100"})
+    dispatch = store.list_all("dispatches")[0]
+    assert dispatch["ai_mode"] == "fallback"  # no key in tests
+    page = client.get(f"/dispatch/{dispatch['id']}").data.decode()
+    assert "Decided by deterministic engines" in page
+
+
 def test_health_is_fast_and_keyless():
     import time as _t
     client = _client()

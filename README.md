@@ -37,6 +37,27 @@ every call optional.
 - Gemini: priority nudges, route explanations, situation brief (`google-genai` SDK).
 - Maps: interactive board, per-leg directions links, fleet and depot links.
 
+## Evaluation criteria → evidence
+
+| Criterion | Evidence |
+|---|---|
+| Code quality | Top-level imports, status constants, split modules, docstrings, CI |
+| Security | `SECURITY.md`, allowlist validation, 512 KB cap, rate limit, same-origin, CSP |
+| Efficiency | Cached routes/scores, 60 s brief TTL, store-free `/health`, request timing |
+| Testing | 47 pytest cases, CI gate, demo + checks scripts |
+| Accessibility | Labels, landmarks, progressbar roles, text map data, reduced motion |
+| Alignment | Coverage table above, refusal-first routing, self-retry, reason chains |
+| Google tech | Firestore, Gemini, Maps, Cloud Run Dockerfile |
+
+## Measured results (local, conda, Python 3.12)
+
+| Check | Result |
+|---|---|
+| `python -m pytest -q` | 47 passed |
+| Tracked source size | ~0.1 MB (limit 10 MB) |
+| Dashboard with AI on | ~0.24 s |
+| `axe`-style static asserts | labels, roles, landmarks green |
+
 ## Run locally (conda)
 
 ```

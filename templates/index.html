@@ -42,6 +42,8 @@
 <form method="post" action="{{ url_for('tick') }}" style="display:inline"><button type="submit">Advance time one tick</button></form>
 <a class="btn" href="{{ url_for('orders') }}">New relief request</a>
 <form method="post" action="{{ url_for('reset') }}" style="display:inline" data-confirm="Reset the demo world?"><button type="submit" class="ghost">Reset demo</button></form>
+<form method="post" action="{{ url_for('run_scenario', name='ridge-rescue') }}" style="display:inline"><button type="submit" class="ghost">Crisis: Ridge rescue</button></form>
+<form method="post" action="{{ url_for('run_scenario', name='storm-surge') }}" style="display:inline"><button type="submit" class="ghost">Crisis: Storm surge</button></form>
 </p>
 <h2>Active dispatches</h2>
 {% if active %}

@@ -6,6 +6,7 @@ import logging as _logging
 import os
 import time as _time
 from datetime import datetime
+from urllib.parse import urlparse as _urlparse
 
 from flask import Flask, abort, g, redirect, render_template, request, url_for
 
@@ -49,6 +50,25 @@ def _start_timer():
     g.started = _time.perf_counter()
 
 
+def _same_origin() -> bool:
+    """POSTs from another host's page are rejected. Plain navigation,
+    curl, and tests carry no Origin/Referer and pass."""
+    origin = request.headers.get("Origin") or request.headers.get("Referer")
+    if not origin:
+        return True
+    try:
+        host = (_urlparse(origin).hostname or "").lower()
+    except Exception:
+        return False
+    return host == request.host.split(":")[0].lower()
+
+
+@app.before_request
+def _guard_writes():
+    if request.method == "POST" and not _same_origin():
+        abort(403)
+
+
 @app.after_request
 def _security_headers(response):
     """Hardening headers + per-request timing. No sniffing, no framing."""
@@ -56,6 +76,7 @@ def _security_headers(response):
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+    response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; "
         "script-src 'self' https://unpkg.com; "
@@ -289,6 +310,43 @@ def order_cancel(order_id: str):
     if order.get("status") in (st.ORDER_QUEUED, st.ORDER_BLOCKED):
         store.update("orders", order_id, {"status": st.ORDER_CANCELLED})
     return redirect(url_for("orders"))
+
+
+SCENARIOS = {
+    # Ridge sits under the seeded storm: north-only medicine cannot get
+    # through, so the swarm blocks with a reason, then rescues itself
+    # as the cell drifts.
+    "ridge-rescue": {"shelter_id": "sh-ridge", "items": {"medicine": 100}},
+    # A surge cell parks over the main corridor. Watch the swarm reroute
+    # around it or hold with reasons.
+    "storm-surge": {"shelter_id": "sh-river", "items": {"water": 200, "food": 100},
+                    "storm": {"lat": 17.460, "lng": 78.490,
+                              "radius_km": 8.0, "severity": 0.9}},
+}
+
+
+@app.post("/scenario/<name>")
+def run_scenario(name: str):
+    """One-click staged crises for the stage demo."""
+    if name not in SCENARIOS:
+        abort(404)
+    if not _rate_ok(request.remote_addr or "unknown"):
+        abort(429)
+    world = _world()
+    spec = SCENARIOS[name]
+    if "storm" in spec:
+        store.update("weather", "storm", dict(spec["storm"]))
+        world["storm"] = store.get("weather", "storm")
+    order = store.put("orders", {"shelter_id": spec["shelter_id"],
+                                 "items": dict(spec["items"]),
+                                 "status": st.ORDER_QUEUED,
+                                 "scenario": name})
+    message = _autonomous_dispatch(order, world)
+    _save(world)
+    return render_template("orders.html", orders=[],
+                           shelters=world["shelters"],
+                           errors=[], message=f"Scenario {name}. " + message,
+                           query="", status="")
 
 
 @app.post("/demo-order")

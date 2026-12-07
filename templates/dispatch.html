@@ -22,6 +22,7 @@
 {% if leg.explanation %}<p>{{ leg.explanation }}</p>{% endif %}
 </div>
 {% endfor %}
+<p class="meta">Decided by deterministic engines · explained with {{ dispatch.ai_mode or "fallback" }}{% if dispatch.ai_ms %} in {{ dispatch.ai_ms }} ms{% endif %}.</p>
 <h2>Events</h2>
 <ul>{% for e in dispatch.events %}<li>{{ e }}</li>{% endfor %}</ul>
 <p><form method="post" action="{{ url_for('tick') }}"><button type="submit">Advance time one tick</button></form></p>
