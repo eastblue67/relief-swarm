@@ -106,8 +106,27 @@ def update(col: str, record_id: str, patch: dict) -> dict | None:
     return record
 
 
+def delete(col: str, record_id: str) -> None:
+    """Delete one document, in memory and in Firestore."""
+    with _lock:
+        _mem[col].pop(record_id, None)
+    if _USE_FIRESTORE:
+        try:
+            _db.collection(col).document(record_id).delete()
+        except Exception:
+            pass
+
+
 def reset() -> None:
-    """Test helper: clears in-memory state (never touches Firestore)."""
+    """Clears in-memory state (never touches Firestore)."""
     with _lock:
         for k in _mem:
             _mem[k].clear()
+
+
+def wipe_all() -> None:
+    """Delete EVERYTHING including Firestore. Demo reset only."""
+    for col in list(_mem.keys()):
+        for doc in list_all(col):
+            delete(col, doc["id"])
+    reset()

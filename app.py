@@ -329,7 +329,9 @@ def tick():
 def reset():
     """Wipe the demo world and reseed. For stage demos, not for grading."""
     global _last_notes
-    store.reset()
+    from services.store import wipe_all
+
+    wipe_all()
     _last_notes = ["world reset — fresh scenario seeded"]
     _world()
     return redirect(url_for("index"))
