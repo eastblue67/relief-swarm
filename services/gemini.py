@@ -67,6 +67,32 @@ def priority_adjust(shelter_name: str, need: int, population: int,
     return value
 
 
+_brief_cache: dict[tuple, str] = {}
+
+
+def situation_brief(tick: int, storm_text: str, open_orders: int,
+                    en_route: int, delivered: int) -> str | None:
+    """Two-sentence commander brief. Cached per tick; None keeps fallback copy."""
+    key = (tick, open_orders, en_route, delivered, storm_text)
+    if key in _brief_cache:
+        return _brief_cache[key]
+    if _client is None:
+        return None
+    reply = _generate(
+        "You are a disaster-relief coordinator. Write a two-sentence situation "
+        "brief for the command board. Plain words, no numbers dump beyond what "
+        "is given.\n"
+        f"Storm: {storm_text}. Open orders: {open_orders}. "
+        f"Trucks en route: {en_route}. Delivered: {delivered}."
+    )
+    if not reply:
+        return None
+    text = re.sub(r"```", "", reply).strip().split("\n")[0][:400]
+    if text:
+        _brief_cache[key] = text
+    return text or None
+
+
 def explain_route(route: dict, storm: dict) -> str | None:
     """One-sentence human explanation of why this route was chosen."""
     if _client is None:

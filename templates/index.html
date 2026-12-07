@@ -95,6 +95,11 @@
 {% else %}
 <p>No active dispatches. Create a relief request to wake the swarm.</p>
 {% endif %}
+<div class="panel">
+<h2>AI situation brief</h2>
+{% if ai_brief %}<p>{{ ai_brief }}</p>
+{% else %}<p class="meta">AI brief offline — the deterministic board above is live. Set a Gemini key for written briefs.</p>{% endif %}
+</div>
 <h2>Shelter needs</h2>
 <ul class="cards">
 {% for n in needs %}

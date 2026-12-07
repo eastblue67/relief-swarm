@@ -144,6 +144,19 @@ def test_demo_order_and_eta():
     assert "leaflet" in home.lower()
 
 
+def test_ai_brief_falls_back_without_key_and_directions_link():
+    from services import gemini
+    assert gemini.ai_available() is False
+    assert gemini.situation_brief(0, "mild cell", 0, 0, 0) is None
+    client = _client()
+    assert "AI brief offline" in client.get("/").data.decode()
+    client.post("/orders", data={
+        "shelter_id": "sh-river", "items": "water:200, food:100"})
+    dispatch = store.list_all("dispatches")[0]
+    page = client.get(f"/dispatch/{dispatch['id']}").data.decode()
+    assert "maps/dir/?api=1" in page
+
+
 def test_validation_rejects_bad_requests():
     client = _client()
     bad_items = client.post("/orders", data={

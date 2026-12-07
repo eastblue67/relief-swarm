@@ -12,7 +12,7 @@ from agents import dispatcher as swarm
 from agents import inventory as inventory_agent
 from agents import weather as weather_agent
 from services import store
-from services.gemini import ai_available
+from services.gemini import ai_available, situation_brief
 from services.store import using_firestore
 from sim import scenario
 
@@ -152,6 +152,13 @@ def index():
     recent = sorted(world["dispatches"],
                     key=lambda d: d.get("created_at", 0), reverse=True)[:5]
     queued = [o for o in world["orders"] if o.get("status") in ("queued", "blocked")]
+    storm_text_full = weather_agent.describe(world["storm"]) if world["storm"] else "no storm"
+    brief = situation_brief(
+        (world.get("storm") or {}).get("tick", 0), storm_text_full,
+        len(queued),
+        sum(1 for v in world["vehicles"] if v.get("status") == "en-route"),
+        sum(1 for d in world["dispatches"] if d.get("state") == "delivered"),
+    )
     return render_template(
         "index.html",
         storm=world["storm"],
@@ -169,6 +176,7 @@ def index():
         activity=activity,
         needs=needs,
         map_data=map_data,
+        ai_brief=brief,
         ai_on=ai_available(),
         db="Firestore" if using_firestore() else "in-memory (set GOOGLE_CLOUD_PROJECT for Firestore)",
     )
@@ -281,6 +289,9 @@ def dispatch_detail(dispatch_id: str):
     shelters = {s["id"]: s for s in world["shelters"]}
     vehicles = {v["id"]: v for v in world["vehicles"]}
     shelter = shelters.get(dispatch["shelter_id"], {})
+    depots = {d["id"]: d for d in world["depots"]}
+    origins = {did: f"{d.get('lat')},{d.get('lng')}" for did, d in depots.items()}
+    dest = f"{shelter.get('lat', 0)},{shelter.get('lng', 0)}"
     remaining = {}
     for leg in dispatch.get("legs", []):
         gaps = [haversine_km(vehicles[vid]["lat"], vehicles[vid]["lng"],
@@ -289,7 +300,7 @@ def dispatch_detail(dispatch_id: str):
         remaining[leg.get("depot_id")] = round(max(gaps), 1) if gaps else 0.0
     return render_template("dispatch.html", dispatch=dispatch,
                            shelter=shelter, vehicles=vehicles,
-                           remaining=remaining)
+                           remaining=remaining, origins=origins, dest=dest)
 
 
 @app.post("/tick")

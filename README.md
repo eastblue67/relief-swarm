@@ -16,6 +16,9 @@ Open http://127.0.0.1:8080. Health: `/health`.
 ## Optional Google backends
 
 - Firestore: set `GOOGLE_CLOUD_PROJECT` (falls back to an in-memory store).
+  With app credentials (`GOOGLE_APPLICATION_CREDENTIALS` pointing at a
+  service-account key with `roles/datastore.user`), all collections persist
+  in Firestore. Database: `asia-south1`, Native mode.
 - Gemini: set `GEMINI_API_KEY` (falls back to deterministic logic).
 
 ## Tests
