@@ -1,9 +1,14 @@
 {% extends "base.html" %}
 {% block title %}{{ dispatch.code }} — Relief Swarm{% endblock %}
 {% block content %}
-<p class="pill">{{ dispatch.state }}</p>
+<p><span class="badge b-{{ dispatch.state }}">{{ dispatch.state }}</span></p>
 <h1>Dispatch {{ dispatch.code }}</h1>
 <p>To {{ shelter.name }} · {{ dispatch.total_load }} units · {{ dispatch.created_at | dt }}</p>
+<ol class="steps" aria-label="Delivery progress">
+{% for s in ["assigned", "en-route", "delivered"] %}
+<li class="{{ 'done' if (['assigned', 'en-route', 'delivered'].index(s) <= ['assigned', 'en-route', 'delivered'].index(dispatch.state)) else 'todo' }}">{{ s }}</li>
+{% endfor %}
+</ol>
 {% for leg in dispatch.legs %}
 <div class="panel">
 <h2>{{ leg.depot_name }} → {{ shelter.name }}</h2>

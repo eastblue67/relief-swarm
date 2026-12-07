@@ -68,14 +68,20 @@ def parse_items(raw: str) -> tuple[dict, list[str]]:
     return items, errors
 
 
-def _autonomous_dispatch(order: dict, world: dict) -> str:
-    """Try to serve a new order immediately. Returns a status line."""
+def _serve_order(order: dict, world: dict) -> str | None:
+    """Try to serve one order. Returns a note on change, None when still stuck."""
+    if order.get("status") not in ("queued", "blocked"):
+        return None
     result = swarm.assign(order, world)
     if not result["ok"]:
-        store.update("orders", order["id"],
-                     {"status": "blocked", "reason": result["reason"]})
-        order["status"] = "blocked"
-        return f"queued as blocked: {result['reason']}"
+        reason = result["reason"]
+        if order.get("status") != "blocked" or order.get("reason") != reason:
+            store.update("orders", order["id"],
+                         {"status": "blocked", "reason": reason})
+            order["status"] = "blocked"
+            order["reason"] = reason
+            return f"order for {order.get('shelter_id')} still blocked: {reason}"
+        return None
     dispatch = store.put("dispatches", result["dispatch"])
     depots_by_id = {d["id"]: d for d in world["depots"]}
     inventory_agent.commit(result["plan"], depots_by_id)
@@ -86,7 +92,13 @@ def _autonomous_dispatch(order: dict, world: dict) -> str:
             vehicle["dispatch_id"] = dispatch["id"]
     store.update("orders", order["id"],
                  {"status": "assigned", "dispatch_id": dispatch["id"]})
+    order["status"] = "assigned"
     return f"swarm assigned {dispatch['code']} ({dispatch['total_load']} units)"
+
+
+def _autonomous_dispatch(order: dict, world: dict) -> str:
+    """Try to serve a new order immediately. Returns a status line."""
+    return _serve_order(order, world) or "queued"
 
 
 # ---------- routes ----------
@@ -111,6 +123,7 @@ def index():
         queued=queued,
         shelter_names={s["id"]: s["name"] for s in world["shelters"]},
         notes=_last_notes,
+        map_svg=render_map(world),
         ai_on=ai_available(),
         db="Firestore" if using_firestore() else "in-memory (set GOOGLE_CLOUD_PROJECT for Firestore)",
     )
@@ -179,6 +192,12 @@ def tick():
     global _last_notes
     world = _world()
     notes = swarm.tick(world)
+    # The swarm retries stuck orders on its own: a storm that drifts away
+    # unblocks them without any human click.
+    for order in sorted(world["orders"], key=lambda o: o.get("created_at", 0))[:6]:
+        note = _serve_order(order, world)
+        if note:
+            notes.append(note)
     _save(world)
     for dispatch in world["dispatches"]:
         if dispatch.get("state") == "delivered":
@@ -190,12 +209,80 @@ def tick():
     return redirect(url_for("index"))
 
 
+@app.post("/reset")
+def reset():
+    """Wipe the demo world and reseed. For stage demos, not for grading."""
+    global _last_notes
+    store.reset()
+    _last_notes = ["world reset — fresh scenario seeded"]
+    _world()
+    return redirect(url_for("index"))
+
+
 @app.get("/health")
 def health():
     world_storm = (store.get("weather", "storm") or {})
     return {"ok": True, "ai": ai_available(),
             "firestore": using_firestore(),
             "tick": world_storm.get("tick", 0)}
+
+
+def render_map(world: dict, width: int = 640, height: int = 360) -> str:
+    """Server-side SVG command map: shelters, depots, trucks, storm."""
+    import html as _html
+
+    pts = [(s["lat"], s["lng"]) for s in world["shelters"]]
+    pts += [(d["lat"], d["lng"]) for d in world["depots"]]
+    pts += [(v["lat"], v["lng"]) for v in world["vehicles"]]
+    storm = world.get("storm") or {}
+    if storm:
+        pts.append((storm["lat"], storm["lng"]))
+    if not pts:
+        return ""
+    lats = [p[0] for p in pts]
+    lngs = [p[1] for p in pts]
+    pad_lat = (max(lats) - min(lats)) * 0.25 + 0.02
+    pad_lng = max((max(lngs) - min(lngs)) * 0.25 + 0.02, 0.02)
+
+    def xy(lat: float, lng: float) -> tuple[float, float]:
+        x = (lng - (min(lngs) - pad_lng)) / ((max(lngs) + pad_lng) - (min(lngs) - pad_lng))
+        y = 1 - (lat - (min(lats) - pad_lat)) / ((max(lats) + pad_lat) - (min(lats) - pad_lat))
+        return round(x * width, 1), round(y * height, 1)
+
+    parts = [f'<svg viewBox="0 0 {width} {height}" role="img" '
+             'aria-label="Live map of shelters, depots, vehicles and storm">']
+    if storm:
+        cx, cy = xy(storm["lat"], storm["lng"])
+        r = storm["radius_km"] / 111.0 / ((max(lngs) + pad_lng) - (min(lngs) - pad_lng)) * width
+        parts.append(
+            f'<circle cx="{cx}" cy="{cy}" r="{round(r, 1)}" fill="rgba(255,77,109,.22)" '
+            f'stroke="#ff4d6d" stroke-width="2"/>'
+            f'<text x="{cx}" y="{cy}" class="maplabel" text-anchor="middle">STORM</text>'
+        )
+    for d in world["depots"]:
+        x, y = xy(d["lat"], d["lng"])
+        name = _html.escape(d.get("name", ""))
+        parts.append(
+            f'<rect x="{x - 7}" y="{y - 7}" width="14" height="14" rx="3" class="m-depot"/>'
+            f'<text x="{x}" y="{y + 24}" class="maplabel" text-anchor="middle">{name}</text>'
+        )
+    for s in world["shelters"]:
+        x, y = xy(s["lat"], s["lng"])
+        name = _html.escape(s.get("name", ""))
+        parts.append(
+            f'<circle cx="{x}" cy="{y}" r="8" class="m-shelter"/>'
+            f'<text x="{x}" y="{y - 13}" class="maplabel" text-anchor="middle">{name}</text>'
+        )
+    for v in world["vehicles"]:
+        x, y = xy(v["lat"], v["lng"])
+        cls = "m-truck-moving" if v.get("status") == "en-route" else "m-truck"
+        name = _html.escape(v.get("name", ""))
+        parts.append(
+            f'<circle cx="{x}" cy="{y}" r="5" class="{cls}">'
+            f'<title>{name} ({v.get("status")})</title></circle>'
+        )
+    parts.append("</svg>")
+    return "".join(parts)
 
 
 @app.template_filter("dt")

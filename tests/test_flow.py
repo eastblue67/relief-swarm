@@ -51,10 +51,34 @@ def test_blocked_order_renders_with_reason():
     resp = client.post("/orders", data={
         "shelter_id": "sh-river", "items": "water:200, food:100"})
     assert resp.status_code == 200
-    assert b"queued as blocked" in resp.data
+    assert b"still blocked" in resp.data
     assert b"no safe route" in resp.data
     orders = store.list_all("orders")
     assert len(orders) == 1 and orders[0]["status"] == "blocked"
+
+
+def test_tick_retries_blocked_order_on_its_own():
+    client = _client()
+    store.update("weather", "storm", {"lat": 17.460, "lng": 78.490,
+                                      "radius_km": 8.0, "severity": 0.9})
+    client.post("/orders", data={
+        "shelter_id": "sh-river", "items": "water:200, food:100"})
+    assert store.list_all("orders")[0]["status"] == "blocked"
+    store.update("weather", "storm", {"lat": 19.000, "lng": 80.000,
+                                      "radius_km": 1.0, "severity": 0.2})
+    client.post("/tick")
+    assert store.list_all("orders")[0]["status"] == "assigned"
+    assert store.list_all("dispatches")[0]["state"] in ("assigned", "en-route")
+
+
+def test_reset_wipes_and_reseeds():
+    client = _client()
+    client.post("/orders", data={
+        "shelter_id": "sh-river", "items": "water:200, food:100"})
+    assert store.list_all("orders")
+    assert client.post("/reset", follow_redirects=False).status_code == 302
+    assert store.list_all("orders") == []
+    assert len(store.list_all("shelters")) == 3
 
 
 def test_validation_rejects_bad_requests():

@@ -16,9 +16,18 @@
   <li><strong>{{ active | length }}</strong> active dispatches</li>
   <li><strong>{{ queued | length }}</strong> waiting orders</li>
 </ul>
+<div class="panel mapwrap">
+{{ map_svg | safe }}
+<p class="legend"><span class="lg lg-shelter">●</span> shelter
+<span class="lg lg-depot">■</span> depot
+<span class="lg lg-truck">●</span> truck
+<span class="lg lg-moving">●</span> moving
+<span class="lg lg-storm">●</span> storm</p>
+</div>
 <p>
 <form method="post" action="{{ url_for('tick') }}" style="display:inline"><button type="submit">Advance time one tick</button></form>
 <a class="btn" href="{{ url_for('orders') }}">New relief request</a>
+<form method="post" action="{{ url_for('reset') }}" style="display:inline" onsubmit="return confirm('Reset the demo world?');"><button type="submit" class="ghost">Reset demo</button></form>
 </p>
 <h2>Active dispatches</h2>
 {% if active %}

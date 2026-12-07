@@ -80,6 +80,37 @@ input, select {
   background: #0a0e14; color: #fff; font-size: 1rem;
 }
 footer { text-align: center; color: var(--faint); padding: 28px; border-top: 1px solid var(--line); }
+
+/* Command map */
+.mapwrap { padding: 12px; margin: 18px 0 6px; }
+.mapwrap svg { width: 100%; height: auto; display: block; background: #0a0e14; border-radius: 10px; }
+.maplabel { fill: var(--muted); font-size: 13px; font-weight: 600; }
+.m-shelter { fill: var(--teal); }
+.m-depot { fill: #4da3ff; }
+.m-truck { fill: var(--amber); }
+.m-truck-moving { fill: #ff7b3d; }
+.legend { color: var(--faint); font-size: .85rem; margin: 8px 4px 0; }
+.lg { margin: 0 2px 0 10px; font-weight: 800; }
+.lg-shelter { color: var(--teal); }
+.lg-depot { color: #4da3ff; }
+.lg-truck { color: var(--amber); }
+.lg-moving { color: #ff7b3d; }
+.lg-storm { color: #ff4d6d; }
+
+/* Status badges + progress steps */
+.badge {
+  display: inline-block; font-size: .75rem; font-weight: 800; letter-spacing: .8px;
+  text-transform: uppercase; border-radius: 999px; padding: 2px 10px; margin-left: 6px;
+  border: 1px solid var(--line); color: var(--muted);
+}
+.b-assigned { color: var(--amber); border-color: var(--amber); }
+.b-en-route { color: #4da3ff; border-color: #4da3ff; }
+.b-delivered { color: var(--teal); border-color: var(--teal); }
+.b-blocked, .b-queued { color: var(--red); border-color: var(--red); }
+.steps { display: flex; gap: 8px; list-style: none; padding: 0; margin: 14px 0; }
+.steps li { flex: 1; text-align: center; font-size: .8rem; padding: 6px 4px; border-radius: 8px; border: 1px solid var(--line); color: var(--faint); }
+.steps li.done { color: #06130d; font-weight: 800; background: var(--grad); border-color: transparent; }
+button.ghost { background: transparent; color: var(--muted) !important; border: 1px solid var(--line); }
 @media (max-width: 560px) {
   header nav { flex-wrap: wrap; gap: 10px; }
   .stats li { flex: 1 1 45%; }

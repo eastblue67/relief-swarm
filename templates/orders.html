@@ -22,8 +22,9 @@
 {% if orders %}
 <ul class="cards">
 {% for o in orders %}
-<li><strong class="score">{{ "%.1f"|format(o.priority) }}</strong> {{ o.shelter_name }}<br>
-<small>{% for k, v in o['items'].items() %}{{ k }}: {{ v }}{% if not loop.last %}, {% endif %}{% endfor %} · {{ o.status }}{% if o.reason %} — {{ o.reason }}{% endif %}</small></li>
+<li><strong class="score">{{ "%.1f"|format(o.priority) }}</strong> {{ o.shelter_name }}
+<span class="badge b-{{ o.status }}">{{ o.status }}</span><br>
+<small>{% for k, v in o['items'].items() %}{{ k }}: {{ v }}{% if not loop.last %}, {% endif %}{% endfor %}{% if o.reason %} — {{ o.reason }}{% endif %}</small></li>
 {% endfor %}
 </ul>
 {% else %}
