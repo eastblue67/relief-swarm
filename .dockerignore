@@ -1,6 +1,7 @@
 __pycache__/
 *.pyc
 .venv/
+.venv-oracle/
 .env
 .git/
 .gitignore
@@ -8,3 +9,4 @@ Dockerfile
 README.md
 tests/
 server.log
+uploads/
