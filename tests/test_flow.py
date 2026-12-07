@@ -17,6 +17,15 @@ def test_pages_and_health():
     assert health["ok"] is True
 
 
+def test_security_headers_on_every_page():
+    client = _client()
+    for path in ["/", "/orders", "/fleet", "/supplies", "/health"]:
+        resp = client.get(path)
+        assert resp.headers.get("X-Content-Type-Options") == "nosniff"
+        assert resp.headers.get("X-Frame-Options") == "DENY"
+        assert "strict-origin" in resp.headers.get("Referrer-Policy", "")
+
+
 def test_full_flow_request_to_delivered():
     client = _client()
     resp = client.post("/orders", data={

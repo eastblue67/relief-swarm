@@ -8,12 +8,14 @@ haversine; overlap is sampled along the straight-line path.
 from __future__ import annotations
 
 import math
+from functools import lru_cache
 
 RISK_PENALTY_KM = 60.0
 REFUSE_FRAC = 0.6
 SAMPLES = 11
 
 
+@lru_cache(maxsize=4096)
 def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
     r = 6371.0
     p1, p2 = math.radians(lat1), math.radians(lat2)

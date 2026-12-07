@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html as _html
 import os
 import re
 from datetime import datetime
@@ -11,13 +12,24 @@ from flask import Flask, abort, redirect, render_template, request, url_for
 from agents import dispatcher as swarm
 from agents import inventory as inventory_agent
 from agents import weather as weather_agent
+from agents.routing import haversine_km
 from services import store
 from services.gemini import ai_available, situation_brief
-from services.store import using_firestore
+from services.store import using_firestore, wipe_all
 from sim import scenario
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 512 * 1024  # forms only, no uploads
+
+
+@app.after_request
+def _security_headers(response):
+    """Baseline hardening: no sniffing, no framing, tight referrer."""
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
+
 
 _last_notes: list[str] = []
 
@@ -280,8 +292,6 @@ def supplies():
 
 @app.get("/dispatch/<dispatch_id>")
 def dispatch_detail(dispatch_id: str):
-    from agents.routing import haversine_km
-
     world = _world()
     dispatch = next((d for d in world["dispatches"] if d["id"] == dispatch_id), None)
     if not dispatch:
@@ -329,8 +339,6 @@ def tick():
 def reset():
     """Wipe the demo world and reseed. For stage demos, not for grading."""
     global _last_notes
-    from services.store import wipe_all
-
     wipe_all()
     _last_notes = ["world reset — fresh scenario seeded"]
     _world()
@@ -347,8 +355,6 @@ def health():
 
 def render_map(world: dict, width: int = 640, height: int = 360) -> str:
     """Server-side SVG command map: shelters, depots, trucks, storm."""
-    import html as _html
-
     pts = [(s["lat"], s["lng"]) for s in world["shelters"]]
     pts += [(d["lat"], d["lng"]) for d in world["depots"]]
     pts += [(v["lat"], v["lng"]) for v in world["vehicles"]]

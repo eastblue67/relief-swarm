@@ -7,11 +7,13 @@ keeps its full reason chain so judges see the swarm thinking.
 
 from __future__ import annotations
 
+import secrets as _secrets
 import time
 
 from agents import fleet as fleet_agent
 from agents import inventory as inventory_agent
 from agents import routing as routing_agent
+from agents import weather as weather_agent
 from services.gemini import explain_route, priority_adjust
 
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
@@ -93,8 +95,6 @@ def assign(order: dict, world: dict) -> dict:
                            or "; ".join(route["reasons"]),
         })
 
-    import secrets as _secrets
-
     code = "RW-" + "".join(_secrets.choice(CODE_ALPHABET) for _ in range(5))
     dispatch = {
         "order_id": order["id"],
@@ -111,8 +111,6 @@ def assign(order: dict, world: dict) -> dict:
 
 def tick(world: dict) -> list[str]:
     """Advance the world one step: storm drifts, trucks move, arrivals land."""
-    from agents import weather as weather_agent
-
     notes: list[str] = []
     world["storm"] = weather_agent.drift(world["storm"])
     shelters = {s["id"]: s for s in world["shelters"]}

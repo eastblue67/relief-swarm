@@ -11,9 +11,9 @@
 <header>
   <nav aria-label="Primary">
     <a class="brand" href="{{ url_for('index') }}">Relief Swarm</a>
-    <a href="{{ url_for('orders') }}">Orders</a>
-    <a href="{{ url_for('fleet') }}">Fleet</a>
-    <a href="{{ url_for('supplies') }}">Supplies</a>
+    <a href="{{ url_for('orders') }}" {% if request.path.startswith('/orders') %}aria-current="page"{% endif %}>Orders</a>
+    <a href="{{ url_for('fleet') }}" {% if request.path.startswith('/fleet') %}aria-current="page"{% endif %}>Fleet</a>
+    <a href="{{ url_for('supplies') }}" {% if request.path.startswith('/supplies') %}aria-current="page"{% endif %}>Supplies</a>
   </nav>
 </header>
 <main id="main">
