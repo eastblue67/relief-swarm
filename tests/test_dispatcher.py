@@ -63,6 +63,38 @@ def test_failed_multileg_releases_reserved_trucks():
     assert all(v["status"] == "idle" for v in world["vehicles"])
 
 
+def test_next_queued_ignores_finished_orders():
+    world = _world()
+    shelters = {s["id"]: s for s in world["shelters"]}
+    dead = [
+        {"id": "c", "shelter_id": "big", "items": {"water": 10},
+         "status": "cancelled", "created_at": 9.0},
+        {"id": "d", "shelter_id": "big", "items": {"water": 10},
+         "status": "delivered", "created_at": 9.0},
+    ]
+    assert swarm.next_queued(dead, shelters) is None
+    live = {"id": "q", "shelter_id": "small", "items": {"water": 10},
+            "status": "queued", "created_at": 1.0}
+    assert swarm.next_queued(dead + [live], shelters)["id"] == "q"
+
+
+def test_allocate_splits_across_depots():
+    from agents import inventory as inventory_agent
+    depots = [
+        {"id": "a", "stock": {"water": 100}, "created_at": 1},
+        {"id": "b", "stock": {"water": 200}, "created_at": 2},
+    ]
+    plan, missing = inventory_agent.allocate({"water": 250}, depots)
+    assert missing is None
+    assert plan == {"a": {"water": 100}, "b": {"water": 150}}
+
+
+def test_empty_map_renders_nothing():
+    from services import map_svg
+    assert map_svg.render_map(
+        {"shelters": [], "depots": [], "vehicles": [], "storm": {}}) == ""
+
+
 def test_assign_creates_coded_dispatch():
     world = _world()
     order = {"id": "o1", "shelter_id": "big", "items": {"water": 100},
