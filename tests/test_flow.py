@@ -44,6 +44,19 @@ def test_full_flow_request_to_delivered():
     assert client.get(f"/dispatch/{dispatch_id}").status_code == 200
 
 
+def test_blocked_order_renders_with_reason():
+    client = _client()
+    store.update("weather", "storm", {"lat": 17.460, "lng": 78.490,
+                                      "radius_km": 8.0, "severity": 0.9})
+    resp = client.post("/orders", data={
+        "shelter_id": "sh-river", "items": "water:200, food:100"})
+    assert resp.status_code == 200
+    assert b"queued as blocked" in resp.data
+    assert b"no safe route" in resp.data
+    orders = store.list_all("orders")
+    assert len(orders) == 1 and orders[0]["status"] == "blocked"
+
+
 def test_validation_rejects_bad_requests():
     client = _client()
     bad_items = client.post("/orders", data={
