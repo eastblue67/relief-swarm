@@ -17,6 +17,7 @@ from services.store import using_firestore
 from sim import scenario
 
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 512 * 1024  # forms only, no uploads
 
 _last_notes: list[str] = []
 

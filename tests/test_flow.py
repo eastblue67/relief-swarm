@@ -81,6 +81,14 @@ def test_reset_wipes_and_reseeds():
     assert len(store.list_all("shelters")) == 3
 
 
+def test_oversized_body_rejected():
+    client = _client()
+    resp = client.post("/orders", data={
+        "shelter_id": "sh-river", "items": "water:" + "9" * 600000})
+    assert resp.status_code == 413
+    assert store.list_all("orders") == []
+
+
 def test_validation_rejects_bad_requests():
     client = _client()
     bad_items = client.post("/orders", data={
