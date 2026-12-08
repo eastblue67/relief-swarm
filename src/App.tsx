@@ -155,7 +155,7 @@ export default function App() {
   const [capacityKg, setCapacityKg] = useState(5);
   const [offline, setOffline] = useState(false);
   const [execMode, setExecMode] = useState<"demo" | "live">("demo");
-  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [theme, setTheme] = useState<"light" | "dark">("dark");
   const [note, setNote] = useState("");
   const [tick, setTick] = useState(1);
   const [notice, setNotice] = useState("Ready. Pick a scenario, add a note, then dispatch the swarm.");
@@ -377,12 +377,6 @@ export default function App() {
           <div className="mp-brand">Medi<span>Path</span></div>
           <div className="mp-tag">Flood-safe medical dispatch · {scenarioName} · {missionId}</div>
         </div>
-        <dl className="mp-stats" aria-label="Mission statistics">
-          <div><dt>Total ETA</dt><dd>{statsEta}</dd></div>
-          <div><dt>Delivery</dt><dd>{statsMode}</dd></div>
-          <div><dt>Handoff</dt><dd>{statsHandoff}</dd></div>
-          <div><dt>Payload</dt><dd>{payloadKg > 0 ? `${payloadKg.toFixed(1)}/${capacityKg}kg` : "—"}</dd></div>
-        </dl>
         <div className="mp-row">
           <span className={`mp-pill ${offline ? "warn" : "ok"}`} role="status">
             {offline ? "OFFLINE MODE" : "SERVER LIVE"}
@@ -405,6 +399,14 @@ export default function App() {
           </button>
         </div>
       </header>
+      <div className="mp-statband">
+        <dl className="mp-stats" aria-label="Mission statistics">
+          <div><dt>Total ETA</dt><dd>{statsEta}</dd></div>
+          <div><dt>Delivery</dt><dd>{statsMode}</dd></div>
+          <div><dt>Handoff</dt><dd>{statsHandoff}</dd></div>
+          <div><dt>Payload</dt><dd>{payloadKg > 0 ? `${payloadKg.toFixed(1)}/${capacityKg}kg` : "—"}</dd></div>
+        </dl>
+      </div>
       <div className="mp-shell">
         <aside className="mp-rail" aria-label="Mission control">
           <section className="mp-card" aria-label="Crisis scenarios">
