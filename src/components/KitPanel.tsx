@@ -18,6 +18,8 @@ export default function KitPanel({ stock, onRestock }: Props) {
             <th scope="col">Severity</th>
             <th scope="col">Qty</th>
             <th scope="col">State</th>
+            <th scope="col">Depot</th>
+            <th scope="col">Expires</th>
             <th scope="col">Restock</th>
           </tr>
         </thead>
@@ -31,9 +33,11 @@ export default function KitPanel({ stock, onRestock }: Props) {
                 <td>{k.severity}</td>
                 <td>{k.qty}</td>
                 <td><span className={`mp-pill ${tone}`}>{flag}</span></td>
+                <td>{k.depotId ?? "—"}</td>
+                <td>{k.expiresIso.slice(0, 10)}</td>
                 <td>
                   <button
-                    className="mp-btn secondary"
+                    className="mp-btn secondary mp-small"
                     aria-label={`Restock ${k.name} by 10 units`}
                     onClick={() => onRestock(k.id, 10)}
                   >

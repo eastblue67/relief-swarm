@@ -51,3 +51,5 @@ npm run build    # type-check + production bundle
 - New name and brand everywhere (MediPath); fresh pine/amber/paper look.
 - Same problem flow: flood-aware routing → fleet dispatch → kit triage → manifest notice.
 - Stricter per-tick caching, full DB schema up front, enums everywhere.
+- Command-deck rebuild: mission-control rail (3 scenarios with deep-links, operator note, Demo/Live AI toggle, Dispatch swarm), 10-node SVG operations map (flood polygons with depths, truck route, drone corridor, closed-road crosses, handoff ring, compass, wind readout, legend, click-to-close roads, node popup, playback slider, empty-route safe state), road-blockage what-if panel (12 roads, ±5 wind stepper with 45 km/h ceiling, reset), 4-agent swarm trace with timing and token estimate, manifest with truck/drone/handoff/battery/payload bars plus Loaded/Deferred kit tables, JSON/Markdown export, print handover, and manifest dialog.
+- Services unchanged in behavior: scenario presets keep canonical ids (UI shows demo titles and remaps floods onto the named grid); manifests gained an optional operator-note line and a token estimator.

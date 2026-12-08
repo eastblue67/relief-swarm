@@ -16,6 +16,7 @@ export interface ManifestInput {
   selectedKits: string[];
   deferredKits: string[];
   trace: TraceEntry[];
+  note?: string;
 }
 
 export interface Manifest extends ManifestInput {
@@ -39,6 +40,12 @@ export function manifestToJson(manifest: Manifest): string {
   return JSON.stringify(manifest, null, 2);
 }
 
+/** Rough token estimate for a text payload (word count × 1.3, min 1). */
+export function estimateTokens(text: string): number {
+  const words = text.trim().split(/\s+/).filter((w) => w.length > 0).length;
+  return Math.max(1, Math.ceil(words * 1.3));
+}
+
 export function manifestToMarkdown(manifest: Manifest): string {
   const lines = [
     `# MediPath manifest — ${manifest.requestId}`,
@@ -46,6 +53,7 @@ export function manifestToMarkdown(manifest: Manifest): string {
     `- Mode: ${manifest.mode}`,
     `- Route: ${manifest.path.join(" → ") || "none"} (${manifest.distanceKm} km)`,
     `- Vehicle: ${manifest.vehicleId ?? "none"} — ETA ${manifest.etaMinutes} min`,
+    ...(manifest.note ? [`- Operator note: ${manifest.note}`] : []),
     `- Loaded kits: ${manifest.selectedKits.join(", ") || "none"}`,
     `- Deferred kits: ${manifest.deferredKits.join(", ") || "none"}`,
     `- Generated: ${manifest.generatedAt}`,

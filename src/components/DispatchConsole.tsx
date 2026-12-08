@@ -1,59 +1,58 @@
 import type { RoadEdge } from "../models/types.js";
+import { WIND_CEILING_KMH } from "../models/types.js";
 
 interface Props {
   edges: RoadEdge[];
+  labels: Record<string, string>;
   windKmh: number;
-  offline: boolean;
   notice: string;
   onToggleFlood: (id: string) => void;
-  onWind: (v: number) => void;
-  onOffline: (v: boolean) => void;
-  onDispatch: () => void;
+  onWindStep: (delta: number) => void;
+  onReset: () => void;
 }
 
 export default function DispatchConsole({
-  edges, windKmh, offline, notice, onToggleFlood, onWind, onOffline, onDispatch,
+  edges, labels, windKmh, notice, onToggleFlood, onWindStep, onReset,
 }: Props) {
+  const closed = edges.filter((e) => e.flooded).length;
   return (
-    <section className="mp-card" aria-label="Dispatch console">
-      <h2>Dispatch console</h2>
-      <div className="mp-row" role="group" aria-label="Flood toggles">
+    <section className="mp-card" aria-label="Road blockages panel">
+      <h2>Road blockages</h2>
+      <p className="mp-sub" aria-live="polite">
+        {closed === 0 ? "All" : `${edges.length - closed} of ${edges.length}`} roads open
+        {closed > 0 && ` · ${closed} closed`}
+      </p>
+      <ul className="mp-roadlist">
         {edges.map((e) => (
-          <button
-            key={e.id}
-            className="mp-toggle"
-            aria-pressed={e.flooded}
-            aria-label={`Toggle flood on road ${e.id}`}
-            onClick={() => onToggleFlood(e.id)}
-          >
-            {e.id} {e.flooded ? "flooded" : "open"}
-          </button>
+          <li key={e.id}>
+            <button
+              className="mp-toggle"
+              aria-pressed={e.flooded}
+              aria-label={`${e.flooded ? "Reopen" : "Close"} road ${e.id}, ${labels[e.from] ?? e.from} to ${labels[e.to] ?? e.to}, ${e.distanceKm} kilometres`}
+              onClick={() => onToggleFlood(e.id)}
+            >
+              <span aria-hidden="true">{e.flooded ? "✕" : "○"}</span>
+              {" "}{e.id} · {e.distanceKm} km · {e.flooded ? "closed" : "open"}
+            </button>
+          </li>
         ))}
-      </div>
-      <div className="mp-row" style={{ marginTop: "0.75rem" }}>
-        <label className="mp-label" htmlFor="wind">
-          Wind {windKmh} km/h
-        </label>
-        <input
-          id="wind"
-          type="range"
-          min={0}
-          max={60}
-          step={5}
-          value={windKmh}
-          onChange={(ev) => onWind(Number(ev.target.value))}
-          aria-label="Wind speed in kilometres per hour"
-        />
-        <button
-          className="mp-toggle"
-          aria-pressed={offline}
-          aria-label="Toggle offline mode"
-          onClick={() => onOffline(!offline)}
-        >
-          {offline ? "Offline" : "Online"}
-        </button>
-        <button className="mp-btn" onClick={onDispatch} aria-label="Run dispatch now">
-          Dispatch now
+      </ul>
+      <div className="mp-row mp-windrow">
+        <span className="mp-label" id="wind-label">Wind what-if</span>
+        <div className="mp-stepper" role="group" aria-labelledby="wind-label">
+          <button className="mp-btn secondary mp-small" onClick={() => onWindStep(-5)} aria-label="Decrease wind by 5 kilometres per hour">
+            −5
+          </button>
+          <strong aria-live="polite" aria-label={`Wind ${windKmh} kilometres per hour, ceiling ${WIND_CEILING_KMH}`}>
+            {windKmh} km/h
+          </strong>
+          <button className="mp-btn secondary mp-small" onClick={() => onWindStep(5)} aria-label="Increase wind by 5 kilometres per hour">
+            +5
+          </button>
+        </div>
+        <span className="mp-sub">Ceiling {WIND_CEILING_KMH} km/h — above it, drones ground and routing holds.</span>
+        <button className="mp-btn secondary" onClick={onReset} aria-label="Reset what-if roads and wind to scenario defaults">
+          Reset what-if
         </button>
       </div>
       <p className="mp-live" role="status" aria-live="polite">{notice}</p>
